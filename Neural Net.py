@@ -11,6 +11,8 @@ class Neuron:
     def __init__(self, weights, bias, sigmoid):
         self.weights = weights
         self.bias = bias
+        self.last_z = None
+        self.last_output = None
         self.sigmoid = sigmoid
 
     def forward(self, inputs):
@@ -18,36 +20,47 @@ class Neuron:
         for index, input in enumerate(inputs):
           total_1 += input * self.weights[index] 
         z = total_1 + self.bias
-        return self.sigmoid(z)
+        self.last_z = z
+        self.last_output = self.sigmoid(z)
+        return self.last_output
 
-neuron1 = Neuron([0.5, 0.2, 0.8], 0.4, inputs, sigmoid)
-neuron2 = Neuron([0.3, 0.7, 0.1], 0.2, inputs, sigmoid)
-neuron3 = Neuron([0.9, 0.4, 0.6], 0.1, inputs, sigmoid)
+neuron1 = Neuron([0.5, 0.2, 0.8], 0.4, sigmoid)
+neuron2 = Neuron([0.3, 0.7, 0.1], 0.2, sigmoid)
+neuron3 = Neuron([0.9, 0.4, 0.6], 0.1, sigmoid)
 class Layer:
     def __init__(self, neurons):
         self.neurons = neurons
-    def forward(self):
+    def forward(self, inputs):
         outputs = []
         for neuron in self.neurons:
-            outputs.append(neuron.forward())
+            outputs.append(neuron.forward(inputs))
         return outputs
 
 layer1 = Layer([neuron1, neuron2, neuron3])
-outputs = layer1.forward()
-neuron4 = Neuron([0.2, 0.7, 0.8], 0.6, outputs, sigmoid)
-neuron5 = Neuron([0.9, 0.10, 0.3], 0.5, outputs, sigmoid)
+neuron4 = Neuron([0.2, 0.7, 0.8], 0.6, sigmoid)
+neuron5 = Neuron([0.9, 0.10, 0.3], 0.5, sigmoid)
 layer2 = Layer([neuron4, neuron5])
-f_outputs = layer2.forward()
-print(f_outputs)
+
 
 class Network:
     def __init__(self, layers):
         self.layers = layers
-    def forward(self):
-        outputs = self.layers[0].forward()
-        for layer in self.layers[1]:
-            current_outputs = layer.forward()
-        return current_outputs
+    def forward(self, inputs):
+      outputs = inputs
+      for layer in self.layers:
+        outputs = layer.forward(outputs)
+      return outputs
 
+network = Network([layer1, layer2])
+prediction = network.forward(inputs)
+print(prediction)
 
-        
+def mse(target, prediction):
+    total_error = 0
+    for tar , pred in zip(target, prediction):
+        total_error += (tar - pred) ** 2
+    return total_error / len(target)
+       
+target = [1, 0]
+error = mse(target, prediction)
+print(error)
