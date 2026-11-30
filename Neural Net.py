@@ -16,6 +16,7 @@ class Neuron:
         self.sigmoid = sigmoid
 
     def forward(self, inputs):
+        self.last_inputs = inputs
         total_1 = 0
         for index, input in enumerate(inputs):
           total_1 += input * self.weights[index] 
@@ -24,6 +25,26 @@ class Neuron:
         self.last_output = self.sigmoid(z)
         return self.last_output
 
+    def backward(self, target):
+        dl_dz = 0
+        self.target = target
+        gradient = []
+        dl_dz += -(target - self.last_output) * self.last_output * (1 - self.last_output)
+        bias_gradient = dl_dz
+        for index, input in enumerate(self.last_inputs):
+            dl_dw = dl_dz * input
+            gradient.append(dl_dw)
+        return gradient, bias_gradient
+
+    def update_weights(self, gradients, learning_rate):
+        for index, gradient in enumerate(gradients):
+            self.weights[index] -= learning_rate * gradient
+        return self.weights
+
+    def update_bias(self, bias_gradient, learning_rate):
+        self.bias -= learning_rate * bias_gradient
+        return self.bias
+    
 neuron1 = Neuron([0.5, 0.2, 0.8], 0.4, sigmoid)
 neuron2 = Neuron([0.3, 0.7, 0.1], 0.2, sigmoid)
 neuron3 = Neuron([0.9, 0.4, 0.6], 0.1, sigmoid)
@@ -55,6 +76,69 @@ network = Network([layer1, layer2])
 prediction = network.forward(inputs)
 print(prediction)
 
+gradients_4 = neuron4.backward(1)
+gradients_5 = neuron5.backward(0)
+
+neuron1_error = (
+    gradients_4[1] * neuron4.weights[0] +
+    gradients_5[1] * neuron5.weights[0]
+)
+
+print(neuron1_error)
+
+neuron1_delta = neuron1_error * neuron1.last_output * (1 - neuron1.last_output)
+
+print(neuron1_delta)
+neuron1_gradients = []
+
+for input in inputs:
+    neuron1_gradients.append(neuron1_delta * input)
+
+neuron1_bias_gradient = neuron1_delta
+
+print(neuron1_gradients)
+print(neuron1_bias_gradient)
+
+hidden_deltas = []
+
+for neuron in layer1.neurons:
+    error = (
+    gradients_4[1] * neuron4.weights[layer1.neurons.index(neuron)] +
+    gradients_5[1] * neuron5.weights[layer1.neurons.index(neuron)]
+    )
+    delta = error * neuron.last_output * (1 - neuron.last_output)
+    hidden_deltas.append(delta)
+
+print(hidden_deltas)
+
+hidden_gradients = []
+
+hidden_bias_gradients = hidden_deltas.copy()
+
+print(hidden_bias_gradients)
+
+for delta in hidden_deltas:
+    gradients = []
+
+    for input in inputs:
+        gradients.append(delta * input)
+
+    hidden_gradients.append(gradients)
+
+print(hidden_gradients)
+
+learning_rate = 0.1
+
+neuron4.update_weights(gradients_4[0], learning_rate)
+neuron4.update_bias(gradients_4[1], learning_rate)
+
+neuron5.update_weights(gradients_5[0], learning_rate)
+neuron5.update_bias(gradients_5[1], learning_rate)
+
+for index, neuron in enumerate(layer1.neurons):
+    neuron.update_weights(hidden_gradients[index], learning_rate)
+    neuron.update_bias(hidden_bias_gradients[index], learning_rate)
+
 def mse(target, prediction):
     total_error = 0
     for tar , pred in zip(target, prediction):
@@ -63,4 +147,10 @@ def mse(target, prediction):
        
 target = [1, 0]
 error = mse(target, prediction)
-print(error)
+
+print("Before update:", error)
+
+updated_prediction = network.forward(inputs)
+updated_error = mse(target, updated_prediction)
+
+print("After update:", updated_error)
