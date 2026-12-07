@@ -34,7 +34,9 @@ class Neuron:
         for index, input in enumerate(self.last_inputs):
             dl_dw = dl_dz * input
             gradient.append(dl_dw)
+        self.last_delta = dl_dz
         return gradient, bias_gradient
+
 
     def update_weights(self, gradients, learning_rate):
         for index, gradient in enumerate(gradients):
@@ -102,10 +104,9 @@ print(neuron1_bias_gradient)
 hidden_deltas = []
 
 for neuron in layer1.neurons:
-    error = (
-    gradients_4[1] * neuron4.weights[layer1.neurons.index(neuron)] +
-    gradients_5[1] * neuron5.weights[layer1.neurons.index(neuron)]
-    )
+    error = 0
+    for next_neuron in layer2.neurons:
+        error += next_neuron.last_delta * next_neuron.weights[layer1.neurons.index(neuron)]
     delta = error * neuron.last_output * (1 - neuron.last_output)
     hidden_deltas.append(delta)
 
