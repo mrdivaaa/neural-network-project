@@ -25,18 +25,14 @@ class Neuron:
         self.last_output = self.sigmoid(z)
         return self.last_output
 
-    def backward(self, target):
-        dl_dz = 0
-        self.target = target
+    def backward(self, delta):
         gradient = []
-        dl_dz += -(target - self.last_output) * self.last_output * (1 - self.last_output)
-        bias_gradient = dl_dz
-        for index, input in enumerate(self.last_inputs):
-            dl_dw = dl_dz * input
+        bias_gradient = delta
+        for input in self.last_inputs:
+            dl_dw = delta * input
             gradient.append(dl_dw)
-        self.last_delta = dl_dz
+        self.last_delta = delta
         return gradient, bias_gradient
-
 
     def update_weights(self, gradients, learning_rate):
         for index, gradient in enumerate(gradients):
@@ -79,6 +75,14 @@ class Network:
       for layer in self.layers:
         outputs = layer.forward(outputs)
       return outputs
+    def backward(self, targets):
+        for index, layer in enumerate(reversed(self.layers)):
+            if index == 0:
+                delta = layer.backward(targets)
+            else:
+                delta = layer.backward(delta)
+
+            
 
 network = Network([layer1, layer2])
 prediction = network.forward(inputs)
