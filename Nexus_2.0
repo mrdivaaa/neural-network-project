@@ -1,5 +1,0 @@
-def fitness(guess):
-    target = 7
-    distance = abs(target - guess)
-    return target - abs(target - guess)
-
