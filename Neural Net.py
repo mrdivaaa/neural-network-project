@@ -58,6 +58,12 @@ class Layer:
         for neuron in self.neurons:
             outputs.append(neuron.forward(inputs))
         return outputs
+    def backward(self, targets):
+        gradients =[]
+        for index, neuron in enumerate(self.neurons):
+            gradients.append(neuron.backward(targets[index]))
+        return gradients
+
 
 layer1 = Layer([neuron1, neuron2, neuron3])
 neuron4 = Neuron([0.2, 0.7, 0.8], 0.6, sigmoid)
@@ -123,7 +129,6 @@ for delta in hidden_deltas:
 
     for input in inputs:
         gradients.append(delta * input)
-
     hidden_gradients.append(gradients)
 
 print(hidden_gradients)
