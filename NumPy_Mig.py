@@ -103,11 +103,51 @@ y = np.array([
     [0]
 ])
 
-for epoch in range(1000):
+
+loss_history = []
+
+for epoch in range(100000):
     for i in range(len(x)):
         nexus.forward(x[i])
         nexus.backward(y[i], 0.01)
 
+    if epoch % 100 == 0:
+        total_loss = 0
+
+        for i in range(len(x)):
+            prediction = nexus.forward(x[i])
+            loss = np.mean((prediction - y[i]) ** 2)
+            total_loss += loss
+
+        average_loss = total_loss / len(x)
+        loss_history.append(average_loss)
+
 for i in range(len(x)):
     prediction = nexus.forward(x[i])
     print(f"Input: {x[i]} | Target: {y[i]} | Prediction: {prediction}")
+
+total_loss = 0
+
+for i in range(len(x)):
+    prediction = nexus.forward(x[i])
+    loss = np.mean((prediction - y[i]) ** 2)
+    total_loss += loss
+
+average_loss = total_loss / len(x)
+
+print("Average loss:", average_loss)
+
+test = np.array([0.2, 0.8])
+
+prediction = nexus.forward(test)
+
+print("Unseen input:", test)
+print("Prediction:", prediction)
+
+import matplotlib.pyplot as plt
+
+plt.plot(loss_history)
+plt.xlabel("Training checkpoints (every 100 epochs)")
+plt.ylabel("Average loss")
+plt.title("NEXUS Learning Curve")
+plt.show()
