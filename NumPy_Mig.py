@@ -20,5 +20,11 @@ class Neuron:
         bias_gradients = delta
         self.last_delta = delta
         return gradients, bias_gradients
+    def update_weights(self, gradients, learning_rate):
+        self.weights -= learning_rate * gradients
+        return self.weights
+    def update_bias(self, bias_gradients, learning_rate):
+        self.bias -= learning_rate * bias_gradients
+        return self.bias
 
 
