@@ -28,7 +28,7 @@ class neuron:
         return self.bias
 
 
-class Layer:
+class layer:
     def __init__(self, weights, biases):
         self.weights = np.array(weights)
         self.biases = np.array(biases)
@@ -52,7 +52,31 @@ class Layer:
         return self.weights
     def update_bias(self, bias_gradients, learning_rate):
         self.biases -= learning_rate * bias_gradients
-        return self.bias
+        return self.biases
+
+class Network:
+    def __init__(self, layers):
+        self.layers = layers
+    def forward(self, inputs):
+      outputs = inputs
+      for layer in self.layers:
+        outputs = layer.forward(outputs)
+      return outputs
+    def backward(self, targets, learning_rate):
+        n = len(self.layers[-1].last_outputs)
+        dl_da = 2 * (self.layers[-1].last_outputs - targets) / n 
+        weight_gradients, bias_gradients, delta = self.layers[-1].backward(dl_da)
+        dl_da_hidden = self.layers[-1].weights.T @ delta
+        self.layers[-1].update_weights(weight_gradients, learning_rate)
+        self.layers[-1].update_bias(bias_gradients, learning_rate)
+        for layer in reversed(self.layers[:-1]):
+            weight_gradients, bias_gradients, delta = layer.backward(dl_da_hidden)
+            new_delta = layer.weights.T @ delta
+            dl_da_hidden = new_delta
+            layer.update_weights(weight_gradients, learning_rate)
+            layer.update_bias(bias_gradients, learning_rate)
+        
+        
     
         
 
