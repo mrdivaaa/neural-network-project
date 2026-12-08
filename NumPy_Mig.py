@@ -76,7 +76,38 @@ class Network:
             layer.update_weights(weight_gradients, learning_rate)
             layer.update_bias(bias_gradients, learning_rate)
         
-        
-    
-        
+#We are entering the training stage of the model after a week of fighting calculus.
 
+weights1 = np.random.randn(3, 2)
+biases1 = np.random.randn(3)
+
+weights2 = np.random.randn(1, 3)
+biases2 = np.random.randn(1)
+
+layer1 = layer(weights1, biases1)
+layer2 = layer(weights2, biases2)
+
+nexus = Network([layer1, layer2])
+
+x = np.array([
+    [0, 0],
+    [0, 1],
+    [1, 0],
+    [1, 1]
+])
+
+y = np.array([
+    [0],
+    [1],
+    [1],
+    [0]
+])
+
+for epoch in range(1000):
+    for i in range(len(x)):
+        nexus.forward(x[i])
+        nexus.backward(y[i], 0.01)
+
+for i in range(len(x)):
+    prediction = nexus.forward(x[i])
+    print(f"Input: {x[i]} | Target: {y[i]} | Prediction: {prediction}")
