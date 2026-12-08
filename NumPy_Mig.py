@@ -46,6 +46,13 @@ class Layer:
         weight_gradients = np.outer(delta, self.last_inputs)
         bias_gradients = delta
         self.last_delta = delta
-        return bias_gradients, delta, weight_gradients
+        return weight_gradients, bias_gradients, delta
+    def update_weights(self, gradients, learning_rate):
+        self.weights -= learning_rate * gradients
+        return self.weights
+    def update_bias(self, bias_gradients, learning_rate):
+        self.biases -= learning_rate * bias_gradients
+        return self.bias
+    
         
 
