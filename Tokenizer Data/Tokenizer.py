@@ -268,3 +268,9 @@ block = TransformerBlock(16, 64, 3)
 transformed = block.forward(x_with_positions)
 logits = transformed @ W_vocab + b_vocab
 
+probabilities = softmax(logits)
+
+def cross_entropy_loss(probabilities, targets):
+    correct_probs = np.take_along_axis(probabilities, targets[..., np.newaxis], axis=-1)
+    loss = -np.mean(np.log(correct_probs + 1e-9))
+    return loss
