@@ -9,8 +9,6 @@ def text_to_bytes(text):
 
 bytes_data = text_to_bytes(text)
 
-print(bytes_data[:20])
-print(len(bytes_data))
 def bytes_to_text(byte_data):
     byte_decode = bytes(byte_data)
     byte_decipher = byte_decode.decode("utf-8") 
@@ -54,9 +52,11 @@ def train_bpe(data, vocab_size):
         next_token += 1
     return data, merges
 
-data = text_to_bytes(text)
-
-trained_data, merges = train_bpe(data, 260)
+def build_vocab(merges):
+    vocab = {i: bytes([i]) for i in range(256)}
+    for pair, new_token in merges.items():
+        vocab[new_token] = vocab[pair[0]] + vocab[pair[1]]
+    return vocab
 
 def encode(text, merges):
     data = text_to_bytes(text)
@@ -79,6 +79,10 @@ def decode(tokens, merges):
         tokens = decoded
     return bytes_to_text(tokens)[1]
 
+data = text_to_bytes(text)
+
+trained_data, merges = train_bpe(data, 300)
+
 sample = "Hello, how are you?"
 
 encoded = encode(sample, merges)
@@ -87,3 +91,8 @@ decoded = decode(encoded, merges)
 print("Original:", sample)
 print("Encoded:", encoded)
 print("Decoded:", decoded)
+
+print("Number of merges:", len(merges))
+print("Original bytes:", len(text_to_bytes(sample)))
+print("Encoded tokens:", len(encoded))
+print("Successful reconstruction:", sample == decoded)
