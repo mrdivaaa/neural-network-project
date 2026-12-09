@@ -148,3 +148,58 @@ def create_batches(inputs, targets, batch_size):
         x_batch = [inputs[j] for j in batch_indices]
         y_batch = [targets[j] for j in batch_indices]
         yield np.array(x_batch), np.array(y_batch)
+
+vocab_size = 300
+embedding_dim = 16
+embedding_matrix = np.random.randn(
+    vocab_size, embedding_dim
+) * 0.02
+print(embedding_matrix.shape)
+
+sample_tokens = np.array([299, 268, 262])
+embedded = embedding_matrix[sample_tokens]
+
+print(embedded)
+print("Shape:", embedded.shape)
+for x_batch, y_batch in create_batches(
+    train_inputs, train_targets, 3
+):
+    x_embedded = embedding_matrix[x_batch]
+    print("Input shape:", x_batch.shape)
+    print("Embedded shape:", x_embedded.shape)
+    break
+
+context_length = 3
+position_embedding_matrix = np.random.randn(
+    context_length, embedding_dim
+) * 0.02
+positions = position_embedding_matrix[:x_embedded.shape[1]]
+x_with_positions = x_embedded + positions
+print(x_with_positions.shape)
+
+def layer_norm(x):
+    mean = np.mean(x, axis=-1, keepdims=True)
+    variance = np.var(x, axis=-1, keepdims=True)
+    normalized = (x - mean) / np.sqrt(variance + 1e-5)
+    return normalized
+
+x_normalized = layer_norm(x_with_positions)
+print(x_normalized.shape)
+
+head_dim = 16
+W_query = np.random.randn(embedding_dim, head_dim) * 0.02
+W_key = np.random.randn(embedding_dim, head_dim) * 0.02
+W_value = np.random.randn(embedding_dim, head_dim) * 0.02
+
+Q = x_normalized @ W_query
+K = x_normalized @ W_key
+V = x_normalized @ W_value
+
+print(Q.shape)
+print(K.shape)
+print(V.shape)
+
+scores = Q @ np.swapaxes(K, -2, -1)
+scores = scores / np.sqrt(head_dim)
+print(scores.shape)
+
