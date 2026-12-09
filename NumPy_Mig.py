@@ -78,6 +78,15 @@ class Network:
             bias_gradients_all.insert(0, bias_gradients)
             dl_da_hidden = layer.weights.T @ delta
         return weight_gradients_all, bias_gradients_all
+    def evaluate(self, x, y):
+        total_loss = 0
+
+        for i in range(len(x)):
+            prediction = self.forward(x[i])
+            loss = np.mean((prediction - y[i]) ** 2)
+            total_loss += loss
+            average_loss = total_loss / len(x)
+        return average_loss
 
 weights1 = np.random.randn(3, 2)
 biases1 = np.random.randn(3)
@@ -163,3 +172,6 @@ np.savez(
     weights2=layer2.weights,
     biases2=layer2.biases
 )
+
+evaluation_loss = nexus.evaluate(x, y)
+print("Evaluation loss:", evaluation_loss)
