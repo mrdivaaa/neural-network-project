@@ -84,8 +84,6 @@ data = text_to_bytes(text)
 
 trained_data, merges = train_bpe(data, 300)
 
-sample = "Hello, how are you?"
-
 def save_token(merges, filename):
     save_data = []
     for pair, new_token in merges.items():
@@ -118,23 +116,34 @@ def create_windows(tokens, context_length, stride): #basically context windows t
 def create_input_target_pairs(tokens, context_length):
     inputs = []
     targets = []
-
     for i in range(len(tokens) - context_length):
         input_window = tokens[i:i + context_length]
         target_window = tokens[i + 1:i + context_length + 1]
-
         inputs.append(input_window)
         targets.append(target_window)
-
     return inputs, targets
 
 merges = load_tokenizer("tokenizer.json")
 
 tokens = encode(text, merges)
 
-print("Total tokens:", len(tokens))
-print("First 20 tokens:", tokens[:20])
-inputs, targets = create_input_target_pairs(tokens, 3)
+def train_val_split(tokens, split=0.9):
+    split_index = int(len(tokens) * split)
+    training = tokens[:split_index]
+    validation = tokens[split_index:]
+    return training, validation
 
-for x, y in zip(inputs[:10], targets[:10]):
-    print("Input:", x, "| Target:", y)
+training_tokens, validation_tokens = train_val_split(tokens)
+
+train_inputs, train_targets = create_input_target_pairs(
+    training_tokens, 3
+)
+
+val_inputs, val_targets = create_input_target_pairs(
+    validation_tokens, 3
+)
+
+print("Training examples:", len(train_inputs))
+print("Validation examples:", len(val_inputs))
+print("Training sample:", train_inputs[0], "->", train_targets[0])
+print("Validation sample:", val_inputs[0], "->", val_targets[0])
