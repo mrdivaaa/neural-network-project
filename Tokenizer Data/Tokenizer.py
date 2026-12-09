@@ -118,3 +118,12 @@ def save_token(merges, filename):
 
 save_token(merges, "tokenizer.json")
 
+def load_tokenizer(filename):
+    with open(filename, "r") as file:
+        save_data = json.load(file)
+    merges = {}
+    for item in save_data:
+        pair = tuple(item["pair"])
+        new_token = item["token"]
+        merges[pair] = new_token
+    return merges
