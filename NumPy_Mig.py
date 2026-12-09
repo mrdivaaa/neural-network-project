@@ -62,21 +62,22 @@ class Network:
       for layer in self.layers:
         outputs = layer.forward(outputs)
       return outputs
+    
     def backward(self, targets, learning_rate):
+        weight_gradients_all = []
+        bias_gradients_all = []
         n = len(self.layers[-1].last_outputs)
-        dl_da = 2 * (self.layers[-1].last_outputs - targets) / n 
+        dl_da = 2 * (self.layers[-1].last_outputs - targets) / n
         weight_gradients, bias_gradients, delta = self.layers[-1].backward(dl_da)
+        weight_gradients_all.insert(0, weight_gradients)
+        bias_gradients_all.insert(0, bias_gradients)
         dl_da_hidden = self.layers[-1].weights.T @ delta
-        self.layers[-1].update_weights(weight_gradients, learning_rate)
-        self.layers[-1].update_bias(bias_gradients, learning_rate)
         for layer in reversed(self.layers[:-1]):
             weight_gradients, bias_gradients, delta = layer.backward(dl_da_hidden)
-            new_delta = layer.weights.T @ delta
-            dl_da_hidden = new_delta
-            layer.update_weights(weight_gradients, learning_rate)
-            layer.update_bias(bias_gradients, learning_rate)
-        
-#We are entering the training stage of the model after a week of fighting calculus.
+            weight_gradients_all.insert(0, weight_gradients)
+            bias_gradients_all.insert(0, bias_gradients)
+            dl_da_hidden = layer.weights.T @ delta
+        return weight_gradients_all, bias_gradients_all
 
 weights1 = np.random.randn(3, 2)
 biases1 = np.random.randn(3)
@@ -107,13 +108,17 @@ y = np.array([
 loss_history = []
 
 for epoch in range(100000):
+    total_weight_gradients = [np.zeros_like(layer.weights) for layer in nexus.layers]
+    total_bias_gradients = [np.zeros_like(layer.biases) for layer in nexus.layers]
     for i in range(len(x)):
         nexus.forward(x[i])
-        nexus.backward(y[i], 0.01)
+        weight_gradients, bias_gradients = nexus.backward(y[i], 0.01)
+        for j in range(len(nexus.layers)):
+            total_weight_gradients[j] += weight_gradients[j]
+            total_bias_gradients[j] += bias_gradients[j]
 
     if epoch % 100 == 0:
         total_loss = 0
-
         for i in range(len(x)):
             prediction = nexus.forward(x[i])
             loss = np.mean((prediction - y[i]) ** 2)
@@ -121,6 +126,12 @@ for epoch in range(100000):
 
         average_loss = total_loss / len(x)
         loss_history.append(average_loss)
+
+    for j in range(len(nexus.layers)):
+        average_weight_gradients = total_weight_gradients[j] / len(x)
+        average_bias_gradients = total_bias_gradients[j] / len(x)
+        nexus.layers[j].update_weights(average_weight_gradients, 0.01)
+        nexus.layers[j].update_bias(average_bias_gradients, 0.01)
 
 for i in range(len(x)):
     prediction = nexus.forward(x[i])
@@ -144,10 +155,11 @@ prediction = nexus.forward(test)
 print("Unseen input:", test)
 print("Prediction:", prediction)
 
-import matplotlib.pyplot as plt
 
-plt.plot(loss_history)
-plt.xlabel("Training checkpoints (every 100 epochs)")
-plt.ylabel("Average loss")
-plt.title("NEXUS Learning Curve")
-plt.show()
+np.savez(
+    "nexus_model.npz",
+    weights1=layer1.weights,
+    biases1=layer1.biases,
+    weights2=layer2.weights,
+    biases2=layer2.biases
+)
