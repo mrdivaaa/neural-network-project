@@ -124,7 +124,6 @@ def create_input_target_pairs(tokens, context_length):
     return inputs, targets
 
 merges = load_tokenizer("tokenizer.json")
-
 tokens = encode(text, merges)
 
 def train_val_split(tokens, split=0.9):
@@ -134,16 +133,16 @@ def train_val_split(tokens, split=0.9):
     return training, validation
 
 training_tokens, validation_tokens = train_val_split(tokens)
-
 train_inputs, train_targets = create_input_target_pairs(
     training_tokens, 3
 )
-
 val_inputs, val_targets = create_input_target_pairs(
     validation_tokens, 3
 )
 
-print("Training examples:", len(train_inputs))
-print("Validation examples:", len(val_inputs))
-print("Training sample:", train_inputs[0], "->", train_targets[0])
-print("Validation sample:", val_inputs[0], "->", val_targets[0])
+def create_batches(inputs, targets, batch_size):
+    for i in range(0, len(inputs), batch_size):
+        x_batch = inputs[i:i + batch_size]
+        y_batch = targets[i:i + batch_size]
+        yield x_batch, y_batch
+
