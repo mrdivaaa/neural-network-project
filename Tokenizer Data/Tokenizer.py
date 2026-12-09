@@ -1,5 +1,6 @@
 #So we building this tokenizer to read training text and decode it using the utf-8 bit encoding.
 import json
+import numpy as np
 
 with open("training_text.txt", "r", encoding="utf-8") as file:
     text = file.read()
@@ -141,8 +142,9 @@ val_inputs, val_targets = create_input_target_pairs(
 )
 
 def create_batches(inputs, targets, batch_size):
+    indices = np.random.permutation(len(inputs))
     for i in range(0, len(inputs), batch_size):
-        x_batch = inputs[i:i + batch_size]
-        y_batch = targets[i:i + batch_size]
-        yield x_batch, y_batch
-
+        batch_indices = indices[i:i + batch_size]
+        x_batch = [inputs[j] for j in batch_indices]
+        y_batch = [targets[j] for j in batch_indices]
+        yield np.array(x_batch), np.array(y_batch)
