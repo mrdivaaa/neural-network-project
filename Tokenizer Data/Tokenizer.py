@@ -96,3 +96,11 @@ print("Number of merges:", len(merges))
 print("Original bytes:", len(text_to_bytes(sample)))
 print("Encoded tokens:", len(encoded))
 print("Successful reconstruction:", sample == decoded)
+
+vocab = build_vocab(merges)
+
+print("Vocabulary size:", len(vocab))
+print("Token 256:", vocab[256])
+print("Token 256 decoded:", vocab[256].decode("utf-8"))
+for token_id in range(256, 260):
+    print(token_id, vocab[token_id])
