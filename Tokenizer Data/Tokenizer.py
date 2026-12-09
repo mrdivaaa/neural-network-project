@@ -274,3 +274,12 @@ def cross_entropy_loss(probabilities, targets):
     correct_probs = np.take_along_axis(probabilities, targets[..., np.newaxis], axis=-1)
     loss = -np.mean(np.log(correct_probs + 1e-9))
     return loss
+
+loss = cross_entropy_loss(probabilities, y_batch)
+d_logits = probabilities.copy()
+rows, cols = np.indices(y_batch.shape)
+d_logits[rows, cols, y_batch] -= 1
+d_logits /= y_batch.size
+dW_vocab = transformed.reshape(-1, embedding_dim).T @ d_logits.reshape(-1, vocab_size)
+db_vocab = np.sum(d_logits, axis=(0, 1))
+
