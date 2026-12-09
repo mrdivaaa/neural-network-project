@@ -154,19 +154,14 @@ embedding_dim = 16
 embedding_matrix = np.random.randn(
     vocab_size, embedding_dim
 ) * 0.02
-print(embedding_matrix.shape)
 
 sample_tokens = np.array([299, 268, 262])
 embedded = embedding_matrix[sample_tokens]
 
-print(embedded)
-print("Shape:", embedded.shape)
 for x_batch, y_batch in create_batches(
     train_inputs, train_targets, 3
 ):
     x_embedded = embedding_matrix[x_batch]
-    print("Input shape:", x_batch.shape)
-    print("Embedded shape:", x_embedded.shape)
     break
 
 context_length = 3
@@ -175,7 +170,6 @@ position_embedding_matrix = np.random.randn(
 ) * 0.02
 positions = position_embedding_matrix[:x_embedded.shape[1]]
 x_with_positions = x_embedded + positions
-print(x_with_positions.shape)
 
 def layer_norm(x):
     mean = np.mean(x, axis=-1, keepdims=True)
@@ -184,7 +178,6 @@ def layer_norm(x):
     return normalized
 
 x_normalized = layer_norm(x_with_positions)
-print(x_normalized.shape)
 
 head_dim = 16
 W_query = np.random.randn(embedding_dim, head_dim) * 0.02
@@ -195,11 +188,75 @@ Q = x_normalized @ W_query
 K = x_normalized @ W_key
 V = x_normalized @ W_value
 
-print(Q.shape)
-print(K.shape)
-print(V.shape)
-
 scores = Q @ np.swapaxes(K, -2, -1)
 scores = scores / np.sqrt(head_dim)
-print(scores.shape)
 
+def softmax(x):
+    exp_x = np.exp(x - np.max(x, axis=-1, keepdims=True))
+    return exp_x / np.sum(exp_x, axis=-1, keepdims=True)
+
+attention_weights = softmax(scores)
+mask = np.triu(
+    np.ones((context_length, context_length)),
+    k=1
+)
+
+scores = np.where(mask == 1, -1e9, scores)
+attention_weights = softmax(scores)
+output = attention_weights @ V
+
+W_output = np.random.randn(head_dim, embedding_dim) * 0.02
+attention_output = output @ W_output
+x_residual = x_normalized + attention_output
+
+W1 = np.random.randn(embedding_dim, 64) * 0.02
+b1 = np.zeros(64)
+W2 = np.random.randn(64, embedding_dim) * 0.02
+b2 = np.zeros(embedding_dim)
+
+hidden = x_residual @ W1 + b1
+hidden = np.maximum(0, hidden)  # ReLU
+ffn_output = hidden @ W2 + b2
+x_final = x_residual + ffn_output
+
+
+class TransformerBlock:
+    def __init__(self, embedding_dim, hidden_dim, context_length):
+        self.embedding_dim = embedding_dim
+        self.hidden_dim = hidden_dim
+        self.context_length = context_length
+        self.W_query = np.random.randn(embedding_dim, embedding_dim) * 0.02
+        self.W_key = np.random.randn(embedding_dim, embedding_dim) * 0.02
+        self.W_value = np.random.randn(embedding_dim, embedding_dim) * 0.02
+        self.W_output = np.random.randn(embedding_dim, embedding_dim) * 0.02
+        self.W1 = np.random.randn(embedding_dim, hidden_dim) * 0.02
+        self.b1 = np.zeros(hidden_dim)
+        self.W2 = np.random.randn(hidden_dim, embedding_dim) * 0.02
+        self.b2 = np.zeros(embedding_dim)
+
+    def layer_norm(self, x):
+        mean = np.mean(x, axis=-1, keepdims=True)
+        variance = np.var(x, axis=-1, keepdims=True)
+        return (x - mean) / np.sqrt(variance + 1e-5)
+
+    def forward(self, x):
+        normalized = self.layer_norm(x)
+        Q = normalized @ self.W_query
+        K = normalized @ self.W_key
+        V = normalized @ self.W_value
+        scores = Q @ np.swapaxes(K, -2, -1)
+        scores = scores / np.sqrt(self.embedding_dim)
+        mask = np.triu(
+            np.ones((x.shape[1], x.shape[1])),
+            k=1
+        )
+        scores = np.where(mask == 1, -1e9, scores)
+        attention = attention_weights @ V
+        attention = attention @ self.W_output
+        x = x + attention
+        normalized = self.layer_norm(x)
+        hidden = normalized @ self.W1 + self.b1
+        hidden = np.maximum(0, hidden)
+        ffn_output = hidden @ self.W2 + self.b2
+        x = x + ffn_output
+        return x
