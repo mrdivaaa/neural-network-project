@@ -1,0 +1,1 @@
+Hello, my name is Trevor. This is one of my first official test of my Ai tokenizer to convert text to digit using UTF-8
