@@ -31,15 +31,43 @@ print(pair_counts)
 pair_counts = count_pairs(bytes_data)
 print(pair_counts)
 
-def get_most_fre():
+def get_most_fre(pair_counts):
     most_fre = max(pair_counts, key=pair_counts.get)
     return most_fre
 
-best_pair = get_most_fre()
+best_pair = get_most_fre(pair_counts)
 print(best_pair)
 print(pair_counts[best_pair])
 
+def merge(data, pair, new_token):
+    merged = []
+    i = 0
+    while i < len(data):
+        if i < len(data) - 1 and (data[i], data[i + 1]) == pair:
+            merged.append(new_token)
+            i += 2
+        else:
+            merged.append(data[i])
+            i += 1
+    return merged
+
+def train_bpe(data, vocab_size):
+    merges = {}
+    next_token = 256
+    while next_token < vocab_size:
+        pair_counts = count_pairs(data)
+        if not pair_counts:
+            break
+        best_pair = get_most_fre(pair_counts)
+        data = merge(data, best_pair, next_token)
+        merges[best_pair] = next_token
+        next_token += 1
+    return data, merges
 
 
+    data = [65, 66, 65, 66, 65]
 
-    
+trained_data, merges = train_bpe(data, 260)
+
+print("Trained data:", trained_data)
+print("Learned merges:", merges)
