@@ -86,26 +86,6 @@ trained_data, merges = train_bpe(data, 300)
 
 sample = "Hello, how are you?"
 
-encoded = encode(sample, merges)
-decoded = decode(encoded, merges)
-
-print("Original:", sample)
-print("Encoded:", encoded)
-print("Decoded:", decoded)
-
-print("Number of merges:", len(merges))
-print("Original bytes:", len(text_to_bytes(sample)))
-print("Encoded tokens:", len(encoded))
-print("Successful reconstruction:", sample == decoded)
-
-vocab = build_vocab(merges)
-
-print("Vocabulary size:", len(vocab))
-print("Token 256:", vocab[256])
-print("Token 256 decoded:", vocab[256].decode("utf-8"))
-for token_id in range(256, 260):
-    print(token_id, vocab[token_id])
-
 def save_token(merges, filename):
     save_data = []
     for pair, new_token in merges.items():
@@ -127,3 +107,34 @@ def load_tokenizer(filename):
         new_token = item["token"]
         merges[pair] = new_token
     return merges
+
+def create_windows(tokens, context_length, stride): #basically context windows that gpt gen pmo
+    windows = []
+    for i in range(0, len(tokens) - context_length + 1, stride):
+        window = tokens[i:i + context_length]
+        windows.append(window)
+    return windows
+
+def create_input_target_pairs(tokens, context_length):
+    inputs = []
+    targets = []
+
+    for i in range(len(tokens) - context_length):
+        input_window = tokens[i:i + context_length]
+        target_window = tokens[i + 1:i + context_length + 1]
+
+        inputs.append(input_window)
+        targets.append(target_window)
+
+    return inputs, targets
+
+merges = load_tokenizer("tokenizer.json")
+
+tokens = encode(text, merges)
+
+print("Total tokens:", len(tokens))
+print("First 20 tokens:", tokens[:20])
+inputs, targets = create_input_target_pairs(tokens, 3)
+
+for x, y in zip(inputs[:10], targets[:10]):
+    print("Input:", x, "| Target:", y)
