@@ -31,3 +31,15 @@ print(pair_counts)
 pair_counts = count_pairs(bytes_data)
 print(pair_counts)
 
+def get_most_fre():
+    most_fre = max(pair_counts, key=pair_counts.get)
+    return most_fre
+
+best_pair = get_most_fre()
+print(best_pair)
+print(pair_counts[best_pair])
+
+
+
+
+    
