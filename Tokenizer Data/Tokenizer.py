@@ -24,20 +24,10 @@ def count_pairs(data):
         pair = (data[i], data[i + 1])
         counts[pair] = counts.get(pair, 0) + 1
     return counts
-data = [65, 66, 65, 66, 65]
-pair_counts = count_pairs(data)
-print(pair_counts)
-
-pair_counts = count_pairs(bytes_data)
-print(pair_counts)
 
 def get_most_fre(pair_counts):
     most_fre = max(pair_counts, key=pair_counts.get)
     return most_fre
-
-best_pair = get_most_fre(pair_counts)
-print(best_pair)
-print(pair_counts[best_pair])
 
 def merge(data, pair, new_token):
     merged = []
@@ -64,10 +54,36 @@ def train_bpe(data, vocab_size):
         next_token += 1
     return data, merges
 
-
-    data = [65, 66, 65, 66, 65]
+data = text_to_bytes(text)
 
 trained_data, merges = train_bpe(data, 260)
 
-print("Trained data:", trained_data)
-print("Learned merges:", merges)
+def encode(text, merges):
+    data = text_to_bytes(text)
+    for pair, new_token in merges.items():
+        data = merge(data, pair, new_token)
+    return data
+
+def decode(tokens, merges):
+    reversed_merges = {
+        new_token: pair
+        for pair, new_token in merges.items()
+    }
+    while any(token in reversed_merges for token in tokens):
+        decoded = []
+        for token in tokens:
+            if token in reversed_merges:
+                decoded.extend(reversed_merges[token])
+            else:
+                decoded.append(token)
+        tokens = decoded
+    return bytes_to_text(tokens)[1]
+
+sample = "Hello, how are you?"
+
+encoded = encode(sample, merges)
+decoded = decode(encoded, merges)
+
+print("Original:", sample)
+print("Encoded:", encoded)
+print("Decoded:", decoded)
