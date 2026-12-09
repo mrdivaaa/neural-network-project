@@ -251,6 +251,7 @@ class TransformerBlock:
             k=1
         )
         scores = np.where(mask == 1, -1e9, scores)
+        attention_weights = softmax(scores)
         attention = attention_weights @ V
         attention = attention @ self.W_output
         x = x + attention
@@ -260,3 +261,10 @@ class TransformerBlock:
         ffn_output = hidden @ self.W2 + self.b2
         x = x + ffn_output
         return x
+
+W_vocab = np.random.randn(embedding_dim, vocab_size) * 0.02
+b_vocab = np.zeros(vocab_size)
+block = TransformerBlock(16, 64, 3)
+transformed = block.forward(x_with_positions)
+logits = transformed @ W_vocab + b_vocab
+
