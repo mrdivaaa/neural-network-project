@@ -17,3 +17,17 @@ def bytes_to_text(byte_data):
     return byte_decode, byte_decipher
 
 bytes_to_text(bytes_data)
+
+def count_pairs(data):
+    counts = {}
+    for i in range(len(data) - 1):
+        pair = (data[i], data[i + 1])
+        counts[pair] = counts.get(pair, 0) + 1
+    return counts
+data = [65, 66, 65, 66, 65]
+pair_counts = count_pairs(data)
+print(pair_counts)
+
+pair_counts = count_pairs(bytes_data)
+print(pair_counts)
+
