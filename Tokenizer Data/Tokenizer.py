@@ -1,4 +1,5 @@
 #So we building this tokenizer to read training text and decode it using the utf-8 bit encoding.
+import json
 
 with open("training_text.txt", "r", encoding="utf-8") as file:
     text = file.read()
@@ -104,3 +105,16 @@ print("Token 256:", vocab[256])
 print("Token 256 decoded:", vocab[256].decode("utf-8"))
 for token_id in range(256, 260):
     print(token_id, vocab[token_id])
+
+def save_token(merges, filename):
+    save_data = []
+    for pair, new_token in merges.items():
+        save_data.append({
+            "pair": list(pair),
+            "token": new_token
+        })
+    with open(filename, "w") as file:
+        json.dump(save_data, file, indent=4)
+
+save_token(merges, "tokenizer.json")
+
