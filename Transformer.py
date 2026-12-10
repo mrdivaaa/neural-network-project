@@ -1,7 +1,7 @@
 
 import os
 import numpy as np
-from tokenizer import BPETokenizer
+from Tokenizer import BPETokenizer
 
 
 class LayerNorm:
@@ -397,14 +397,13 @@ def train():
 
     tokenizer = BPETokenizer(vocab_size=300)
 
-    if os.path.exists("tokenizer.json"):
-        tokenizer.load("tokenizer.json")
-    else:
-        tokenizer.train(text)
-        tokenizer.save("tokenizer.json")
-
+    tokenizer.train(text)
+    tokenizer.save("tokenizer.json")
     tokens = tokenizer.encode(text)
-
+    print("Characters:", len(text))
+    print("Tokens:", len(tokens))
+    print("Unique tokens:", len(set(tokens)))
+    print("Training data size:", len(train_tokens) if "train_tokens" in globals() else "Not split yet")
     split = int(len(tokens) * 0.9)
 
     train_tokens = tokens[:split]
@@ -429,7 +428,11 @@ def train():
         context_length=context_length
     )
 
-    epochs = 500
+    print("Vocabulary:", len(tokenizer.vocab))
+    print("Training examples:", len(train_x))
+    print("Validation examples:", len(val_x))
+
+    epochs = 100
     batch_size = 8
 
     for epoch in range(epochs):
@@ -438,15 +441,26 @@ def train():
 
         for i in range(0, len(train_x), batch_size):
             batch = indices[i:i + batch_size]
+
             loss = model.train_step(
                 train_x[batch],
                 train_y[batch]
             )
+
             losses.append(loss)
+
         if epoch % 10 == 0:
             train_loss = np.mean(losses)
 
+            print(
+                f"Epoch {epoch + 1}/{epochs} | "
+                f"Loss: {train_loss:.6f}"
+            )
+
     model.save("nexus_model.npz")
+
+    print("\nTraining complete.")
+    print("Model saved to nexus_model.npz")
 
     if len(val_x) > 0:
         model.current_tokens = val_x
@@ -454,6 +468,7 @@ def train():
         val_loss, _ = model.loss(logits, val_y)
 
         print("Validation loss:", val_loss)
+
 
 if __name__ == "__main__":
     train()
