@@ -38,7 +38,7 @@ def main():
     model = NEXUSTransformer(
         vocab_size=len(tokenizer.vocab),
         embedding_dim=16,
-        context_length=3
+        context_length=64
     )
     model.load("nexus_model.npz")
     print("NEXUS is here big boss🫡.")

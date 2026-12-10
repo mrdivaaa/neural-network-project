@@ -407,7 +407,7 @@ def train():
     train_tokens = tokens[:split]
     val_tokens = tokens[split:]
 
-    context_length = 65
+    context_length = 64
 
     train_x, train_y = create_pairs(
         train_tokens, context_length
