@@ -370,14 +370,12 @@ class NEXUSTransformer:
 
     def load(self, filename="nexus_model.npz"):
         data = np.load(filename)
-
         for key in self.params:
             self.params[key] = data[key].copy()
-
-        self.norm1.gamma = data["gamma1"].copy()
-        self.norm1.beta = data["beta1"].copy()
-        self.norm2.gamma = data["gamma2"].copy()
-        self.norm2.beta = data["beta2"].copy()
+        self.norm1.gamma[:] = data["gamma1"]
+        self.norm1.beta[:] = data["beta1"]
+        self.norm2.gamma[:] = data["gamma2"]
+        self.norm2.beta[:] = data["beta2"]
 
 
 def create_pairs(tokens, context_length):
@@ -409,7 +407,7 @@ def train():
     train_tokens = tokens[:split]
     val_tokens = tokens[split:]
 
-    context_length = 3
+    context_length = 65
 
     train_x, train_y = create_pairs(
         train_tokens, context_length
