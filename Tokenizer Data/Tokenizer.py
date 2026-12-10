@@ -240,6 +240,7 @@ class TransformerBlock:
         return (x - mean) / np.sqrt(variance + 1e-5)
 
     def forward(self, x):
+        self.last_x = x.copy()
         normalized = self.layer_norm(x)
         Q = normalized @ self.W_query
         K = normalized @ self.W_key
@@ -261,6 +262,20 @@ class TransformerBlock:
         ffn_output = hidden @ self.W2 + self.b2
         x = x + ffn_output
         return x
+    def backward_ffn(self, d_output, learning_rate):
+        d_ffn = d_output.copy()
+        dW2 = self.last_hidden.reshape(-1, self.hidden_dim).T @ d_ffn.reshape(-1, self.embedding_dim)
+        db2 = np.sum(d_ffn, axis=(0, 1))
+        d_hidden = d_ffn @ self.W2.T
+        d_hidden[self.last_hidden <= 0] = 0
+        dW1 = self.last_normalized2.reshape(-1, self.embedding_dim).T @ d_hidden.reshape(-1, self.hidden_dim)
+        db1 = np.sum(d_hidden, axis=(0, 1))
+        d_normalized = d_hidden @ self.W1.T
+        self.W2 -= learning_rate * dW2
+        self.b2 -= learning_rate * db2
+        self.W1 -= learning_rate * dW1
+        self.b1 -= learning_rate * db1
+        return d_normalized
 
 W_vocab = np.random.randn(embedding_dim, vocab_size) * 0.02
 b_vocab = np.zeros(vocab_size)
@@ -283,3 +298,20 @@ d_logits /= y_batch.size
 dW_vocab = transformed.reshape(-1, embedding_dim).T @ d_logits.reshape(-1, vocab_size)
 db_vocab = np.sum(d_logits, axis=(0, 1))
 
+learning_rate = 0.01
+W_vocab -= learning_rate * dW_vocab
+b_vocab -= learning_rate * db_vocab
+
+transformed = block.forward(x_with_positions)
+
+logits = transformed @ W_vocab + b_vocab
+
+probabilities = softmax(logits)
+
+new_loss = cross_entropy_loss(probabilities, y_batch)
+
+print("Old loss:", loss)
+print("New loss:", new_loss)
+d_transformed = d_logits @ W_vocab.T
+
+print(d_transformed.shape)
